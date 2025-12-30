@@ -3,7 +3,8 @@ import { useGameStore } from '../../stores/gameStore'
 import { radiusToMass } from '../../constants'
 
 export function HUD() {
-  const player = useGameStore((s) => s.player)
+  const cells = useGameStore((s) => s.cells)
+  const playerName = useGameStore((s) => s.playerName)
   const players = useGameStore((s) => s.players)
   const startTime = useGameStore((s) => s.startTime)
   const [survivalTime, setSurvivalTime] = useState(0)
@@ -19,11 +20,14 @@ export function HUD() {
     return () => clearInterval(interval)
   }, [startTime])
 
-  if (!player) return null
+  if (cells.length === 0) return null
+
+  // 计算玩家总质量
+  const totalMass = cells.reduce((sum, cell) => sum + radiusToMass(cell.radius), 0)
 
   // 构建排行榜数据
   const leaderboard = [
-    { name: player.name, mass: Math.floor(radiusToMass(player.radius)), isPlayer: true },
+    { name: playerName, mass: Math.floor(totalMass), isPlayer: true },
     ...Array.from(players.values()).map((p) => ({
       name: p.name,
       mass: Math.floor(radiusToMass(p.radius)),

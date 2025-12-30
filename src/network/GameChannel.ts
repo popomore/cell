@@ -18,7 +18,7 @@ export function joinGameChannel() {
 
   channel = supabase.channel(CHANNEL_NAME, {
     config: {
-      presence: { key: useGameStore.getState().player?.id ?? 'unknown' },
+      presence: { key: useGameStore.getState().playerId || 'unknown' },
     },
   })
 
@@ -59,16 +59,29 @@ function startSyncing() {
   if (syncInterval) return
 
   syncInterval = window.setInterval(() => {
-    const { player, status } = useGameStore.getState()
-    if (!player || status !== 'playing' || !channel) return
+    const { cells, playerId, playerName, status } = useGameStore.getState()
+    if (cells.length === 0 || status !== 'playing' || !channel) return
+
+    // 获取最大的细胞作为主细胞进行同步
+    const mainCell = cells.reduce((largest, cell) =>
+      cell.radius > largest.radius ? cell : largest
+    )
+
+    // 计算总质量对应的半径（用于显示总体大小）
+    const totalMass = cells.reduce((sum, cell) => {
+      const mass = Math.PI * cell.radius * cell.radius
+      return sum + mass
+    }, 0)
+    const totalRadius = Math.sqrt(totalMass / Math.PI)
 
     const state: PlayerState = {
-      id: player.id,
-      name: player.name,
-      x: player.x,
-      y: player.y,
-      radius: player.radius,
-      color: player.color,
+      id: playerId,
+      name: playerName,
+      x: mainCell.x,
+      y: mainCell.y,
+      radius: totalRadius,
+      color: mainCell.color,
+      spawnTime: mainCell.spawnTime,
     }
 
     channel.send({
@@ -88,12 +101,12 @@ function stopSyncing() {
 
 // 广播玩家死亡
 export function broadcastDeath() {
-  const { player } = useGameStore.getState()
-  if (!player || !channel) return
+  const { playerId } = useGameStore.getState()
+  if (!playerId || !channel) return
 
   channel.send({
     type: 'broadcast',
     event: 'player_death',
-    payload: { id: player.id },
+    payload: { id: playerId },
   })
 }

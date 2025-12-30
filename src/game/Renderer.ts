@@ -1,5 +1,5 @@
-import type { Cell, Food, PlayerState } from '../types'
-import { WORLD, FOOD, COLORS } from '../constants'
+import type { Cell, Food, PlayerState, Hotspot, Virus } from '../types'
+import { WORLD, FOOD, COLORS, CELL } from '../constants'
 
 export class Renderer {
   private canvas: HTMLCanvasElement
@@ -83,23 +83,37 @@ export class Renderer {
     const camera = this.getCamera(player)
 
     for (const food of foods) {
+      const radius = food.radius ?? FOOD.RADIUS
       const screen = this.worldToScreen(food.x, food.y, camera)
 
       // 视野裁剪
       if (
-        screen.x < -FOOD.RADIUS ||
-        screen.x > this.canvas.width + FOOD.RADIUS ||
-        screen.y < -FOOD.RADIUS ||
-        screen.y > this.canvas.height + FOOD.RADIUS
+        screen.x < -radius ||
+        screen.x > this.canvas.width + radius ||
+        screen.y < -radius ||
+        screen.y > this.canvas.height + radius
       ) {
         continue
       }
 
       this.ctx.beginPath()
-      this.ctx.arc(screen.x, screen.y, FOOD.RADIUS, 0, Math.PI * 2)
+      this.ctx.arc(screen.x, screen.y, radius, 0, Math.PI * 2)
       this.ctx.fillStyle = food.color
       this.ctx.fill()
+
+      // 碎片有额外的发光效果
+      if (food.value) {
+        this.ctx.shadowColor = food.color
+        this.ctx.shadowBlur = 8
+        this.ctx.fill()
+        this.ctx.shadowBlur = 0
+      }
     }
+  }
+
+  // 检查是否在新手保护期内
+  private isProtected(cell: Cell | PlayerState): boolean {
+    return Date.now() - cell.spawnTime < CELL.SPAWN_PROTECT_TIME
   }
 
   // 绘制细胞
@@ -118,6 +132,19 @@ export class Renderer {
       return
     }
 
+    const isProtected = this.isProtected(cell)
+
+    // 如果在保护期内，先绘制保护盾
+    if (isProtected) {
+      this.ctx.beginPath()
+      this.ctx.arc(screen.x, screen.y, cell.radius + 8, 0, Math.PI * 2)
+      this.ctx.strokeStyle = 'rgba(100, 200, 255, 0.6)'
+      this.ctx.lineWidth = 4
+      this.ctx.setLineDash([10, 5])
+      this.ctx.stroke()
+      this.ctx.setLineDash([])
+    }
+
     // 绘制细胞身体
     this.ctx.beginPath()
     this.ctx.arc(screen.x, screen.y, cell.radius, 0, Math.PI * 2)
@@ -134,10 +161,16 @@ export class Renderer {
     gradient.addColorStop(0, this.lightenColor(cell.color, 30))
     gradient.addColorStop(1, cell.color)
     this.ctx.fillStyle = gradient
+
+    // 保护期内半透明
+    if (isProtected) {
+      this.ctx.globalAlpha = 0.7
+    }
     this.ctx.fill()
+    this.ctx.globalAlpha = 1
 
     // 边框
-    this.ctx.strokeStyle = this.darkenColor(cell.color, 20)
+    this.ctx.strokeStyle = isProtected ? 'rgba(100, 200, 255, 0.8)' : this.darkenColor(cell.color, 20)
     this.ctx.lineWidth = 3
     this.ctx.stroke()
 
@@ -158,6 +191,14 @@ export class Renderer {
       const mass = Math.floor(Math.PI * cell.radius * cell.radius)
       this.ctx.font = `${Math.max(10, cell.radius / 4)}px sans-serif`
       this.ctx.fillText(String(mass), screen.x, screen.y + cell.radius / 2.5)
+
+      // 显示保护倒计时
+      if (isProtected) {
+        const remaining = Math.ceil((CELL.SPAWN_PROTECT_TIME - (Date.now() - cell.spawnTime)) / 1000)
+        this.ctx.fillStyle = 'rgba(100, 200, 255, 1)'
+        this.ctx.font = `bold ${Math.max(10, cell.radius / 4)}px sans-serif`
+        this.ctx.fillText(`🛡️ ${remaining}s`, screen.x, screen.y - cell.radius - 15)
+      }
     }
   }
 
@@ -181,28 +222,137 @@ export class Renderer {
     return `#${(0x1000000 + R * 0x10000 + G * 0x100 + B).toString(16).slice(1)}`
   }
 
+  // 绘制热区
+  drawHotspots(hotspots: Hotspot[], player: Cell) {
+    const camera = this.getCamera(player)
+
+    for (const hotspot of hotspots) {
+      const screen = this.worldToScreen(hotspot.x, hotspot.y, camera)
+
+      // 视野裁剪
+      if (
+        screen.x < -hotspot.radius ||
+        screen.x > this.canvas.width + hotspot.radius ||
+        screen.y < -hotspot.radius ||
+        screen.y > this.canvas.height + hotspot.radius
+      ) {
+        continue
+      }
+
+      // 绘制热区背景（半透明渐变圆形）
+      const gradient = this.ctx.createRadialGradient(
+        screen.x, screen.y, 0,
+        screen.x, screen.y, hotspot.radius
+      )
+      gradient.addColorStop(0, 'rgba(255, 215, 0, 0.15)')
+      gradient.addColorStop(0.7, 'rgba(255, 215, 0, 0.05)')
+      gradient.addColorStop(1, 'rgba(255, 215, 0, 0)')
+
+      this.ctx.beginPath()
+      this.ctx.arc(screen.x, screen.y, hotspot.radius, 0, Math.PI * 2)
+      this.ctx.fillStyle = gradient
+      this.ctx.fill()
+
+      // 绘制热区边缘
+      this.ctx.strokeStyle = 'rgba(255, 215, 0, 0.3)'
+      this.ctx.lineWidth = 2
+      this.ctx.setLineDash([15, 10])
+      this.ctx.stroke()
+      this.ctx.setLineDash([])
+    }
+  }
+
+  // 绘制病毒
+  drawViruses(viruses: Virus[], camera: Cell) {
+    const cam = this.getCamera(camera)
+
+    for (const virus of viruses) {
+      const screen = this.worldToScreen(virus.x, virus.y, cam)
+
+      // 视野裁剪
+      if (
+        screen.x < -virus.radius ||
+        screen.x > this.canvas.width + virus.radius ||
+        screen.y < -virus.radius ||
+        screen.y > this.canvas.height + virus.radius
+      ) {
+        continue
+      }
+
+      // 绘制病毒主体（尖刺球）
+      const spikeCount = 12
+      this.ctx.beginPath()
+
+      for (let i = 0; i < spikeCount * 2; i++) {
+        const angle = (i / (spikeCount * 2)) * Math.PI * 2
+        const radius = i % 2 === 0 ? virus.radius * 1.3 : virus.radius * 0.8
+        const x = screen.x + Math.cos(angle) * radius
+        const y = screen.y + Math.sin(angle) * radius
+
+        if (i === 0) {
+          this.ctx.moveTo(x, y)
+        } else {
+          this.ctx.lineTo(x, y)
+        }
+      }
+
+      this.ctx.closePath()
+
+      // 渐变填充
+      const gradient = this.ctx.createRadialGradient(
+        screen.x, screen.y, 0,
+        screen.x, screen.y, virus.radius * 1.3
+      )
+      gradient.addColorStop(0, 'rgba(50, 200, 50, 0.9)')
+      gradient.addColorStop(0.7, 'rgba(30, 150, 30, 0.8)')
+      gradient.addColorStop(1, 'rgba(20, 100, 20, 0.6)')
+
+      this.ctx.fillStyle = gradient
+      this.ctx.fill()
+
+      this.ctx.strokeStyle = 'rgba(20, 80, 20, 0.8)'
+      this.ctx.lineWidth = 2
+      this.ctx.stroke()
+    }
+  }
+
   // 渲染一帧
   render(
-    player: Cell | null,
+    cells: Cell[],
     foods: Food[],
-    players: Map<string, PlayerState>
+    players: Map<string, PlayerState>,
+    hotspots: Hotspot[] = [],
+    viruses: Virus[] = []
   ) {
     this.clear()
 
-    if (!player) return
+    if (cells.length === 0) return
+
+    // 使用最大细胞作为相机中心
+    const mainCell = cells.reduce((largest, cell) =>
+      cell.radius > largest.radius ? cell : largest
+    )
 
     // 绘制网格
-    this.drawGrid(player)
+    this.drawGrid(mainCell)
+
+    // 绘制热区（在食物之前绘制）
+    this.drawHotspots(hotspots, mainCell)
 
     // 绘制食物
-    this.drawFoods(foods, player)
+    this.drawFoods(foods, mainCell)
+
+    // 绘制病毒
+    this.drawViruses(viruses, mainCell)
 
     // 绘制其他玩家
     for (const [, other] of players) {
-      this.drawCell(other, player)
+      this.drawCell(other, mainCell)
     }
 
-    // 绘制当前玩家（最后绘制，在最上层）
-    this.drawCell(player, player, true)
+    // 绘制所有自己的细胞（最后绘制，在最上层）
+    for (const cell of cells) {
+      this.drawCell(cell, mainCell, true)
+    }
   }
 }

@@ -39,6 +39,23 @@ export class Engine {
     canvas.addEventListener('touchend', () => {
       useGameStore.getState().setTouchEnd()
     })
+
+    // 监听键盘事件
+    window.addEventListener('keydown', (e) => {
+      const state = useGameStore.getState()
+      if (state.status !== 'playing') return
+
+      switch (e.code) {
+        case 'Space':
+          e.preventDefault()
+          state.split()
+          break
+        case 'KeyW':
+          e.preventDefault()
+          state.ejectMass()
+          break
+      }
+    })
   }
 
   start() {
@@ -59,15 +76,30 @@ export class Engine {
       // 更新玩家位置
       state.updatePlayer()
 
+      // 更新细胞弹射速度
+      state.updateCellVelocity()
+
       // 检查食物碰撞
       state.checkFoodCollision()
 
       // 检查玩家碰撞
       state.checkPlayerCollision()
+
+      // 合并自己的细胞
+      state.mergeCells()
+
+      // 检查病毒碰撞
+      state.checkVirusCollision()
+
+      // 质量衰减
+      state.applyDecay()
+
+      // 更新热区
+      state.updateHotspots()
     }
 
     // 渲染
-    this.renderer.render(state.player, state.foods, state.players)
+    this.renderer.render(state.cells, state.foods, state.players, state.hotspots, state.viruses)
 
     this.animationId = requestAnimationFrame(this.loop)
   }
