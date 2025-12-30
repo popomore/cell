@@ -18,6 +18,27 @@ export class Engine {
     window.addEventListener('mousemove', (e) => {
       useGameStore.getState().updateMousePosition(e.clientX, e.clientY)
     })
+
+    // 监听触屏（以触摸起始点为控制中心）
+    canvas.addEventListener('touchstart', (e) => {
+      e.preventDefault()
+      const touch = e.touches[0]
+      if (touch) {
+        useGameStore.getState().setTouchStart(touch.clientX, touch.clientY)
+      }
+    }, { passive: false })
+
+    canvas.addEventListener('touchmove', (e) => {
+      e.preventDefault()
+      const touch = e.touches[0]
+      if (touch) {
+        useGameStore.getState().updateMousePosition(touch.clientX, touch.clientY)
+      }
+    }, { passive: false })
+
+    canvas.addEventListener('touchend', () => {
+      useGameStore.getState().setTouchEnd()
+    })
   }
 
   start() {

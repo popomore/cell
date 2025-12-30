@@ -16,15 +16,22 @@ interface GameState {
   // 食物
   foods: Food[]
 
-  // 鼠标位置（屏幕坐标）
+  // 鼠标/触摸位置（屏幕坐标）
   mouseX: number
   mouseY: number
+
+  // 触屏控制中心点
+  touchCenterX: number
+  touchCenterY: number
+  isTouching: boolean
 
   // 操作
   setPlayerName: (name: string) => void
   startGame: (name: string) => void
   endGame: () => void
   updateMousePosition: (x: number, y: number) => void
+  setTouchStart: (x: number, y: number) => void
+  setTouchEnd: () => void
   updatePlayer: () => void
   checkFoodCollision: () => void
   checkPlayerCollision: () => void
@@ -71,6 +78,9 @@ export const useGameStore = create<GameState>((set, get) => ({
   foods: [],
   mouseX: 0,
   mouseY: 0,
+  touchCenterX: 0,
+  touchCenterY: 0,
+  isTouching: false,
 
   setPlayerName: (name) => set({ playerName: name }),
 
@@ -101,20 +111,32 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   updateMousePosition: (x, y) => set({ mouseX: x, mouseY: y }),
 
+  setTouchStart: (x, y) => set({
+    touchCenterX: x,
+    touchCenterY: y,
+    mouseX: x,
+    mouseY: y,
+    isTouching: true
+  }),
+
+  setTouchEnd: () => set({ isTouching: false }),
+
   updatePlayer: () => {
-    const { player, mouseX, mouseY, status } = get()
+    const { player, mouseX, mouseY, touchCenterX, touchCenterY, isTouching, status } = get()
     if (!player || status !== 'playing') return
 
-    // 计算屏幕中心（玩家总是在屏幕中心）
-    const centerX = window.innerWidth / 2
-    const centerY = window.innerHeight / 2
+    // 计算控制中心点
+    // 触屏模式：以触摸起始点为中心
+    // 鼠标模式：以屏幕中心为中心
+    const centerX = isTouching ? touchCenterX : window.innerWidth / 2
+    const centerY = isTouching ? touchCenterY : window.innerHeight / 2
 
-    // 计算从中心到鼠标的方向向量
+    // 计算从中心到当前位置的方向向量
     const dx = mouseX - centerX
     const dy = mouseY - centerY
     const distance = Math.sqrt(dx * dx + dy * dy)
 
-    if (distance < 5) return // 死区
+    if (distance < 10) return // 死区（触屏需要大一点）
 
     // 归一化方向
     const nx = dx / distance
