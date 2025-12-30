@@ -25,6 +25,10 @@ interface GameState {
   touchCenterY: number
   isTouching: boolean
 
+  // 存活时间
+  startTime: number
+  survivalTime: number
+
   // 操作
   setPlayerName: (name: string) => void
   startGame: (name: string) => void
@@ -81,6 +85,8 @@ export const useGameStore = create<GameState>((set, get) => ({
   touchCenterX: 0,
   touchCenterY: 0,
   isTouching: false,
+  startTime: 0,
+  survivalTime: 0,
 
   setPlayerName: (name) => set({ playerName: name }),
 
@@ -99,6 +105,8 @@ export const useGameStore = create<GameState>((set, get) => ({
       playerName: name,
       player,
       foods: generateFoods(),
+      startTime: Date.now(),
+      survivalTime: 0,
     })
   },
 

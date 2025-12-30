@@ -3,6 +3,7 @@ import { useGameStore } from '../stores/gameStore'
 import { Engine } from '../game/Engine'
 import { StartScreen } from './components/StartScreen'
 import { GameOver } from './components/GameOver'
+import { HUD } from './components/HUD'
 
 export function App() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -30,6 +31,7 @@ export function App() {
           height: '100%',
         }}
       />
+      {status === 'playing' && <HUD />}
       {status === 'start' && <StartScreen />}
       {status === 'gameover' && <GameOver />}
     </>
