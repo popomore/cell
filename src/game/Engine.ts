@@ -16,7 +16,9 @@ export class Engine {
 
     // 监听鼠标移动
     window.addEventListener('mousemove', (e) => {
-      useGameStore.getState().updateMousePosition(e.clientX, e.clientY)
+      const state = useGameStore.getState()
+      state.updateMousePosition(e.clientX, e.clientY)
+      state.resetAFK()
     })
 
     // 监听触屏（以触摸起始点为控制中心）
@@ -24,7 +26,9 @@ export class Engine {
       e.preventDefault()
       const touch = e.touches[0]
       if (touch) {
-        useGameStore.getState().setTouchStart(touch.clientX, touch.clientY)
+        const state = useGameStore.getState()
+        state.setTouchStart(touch.clientX, touch.clientY)
+        state.resetAFK()
       }
     }, { passive: false })
 
@@ -32,7 +36,9 @@ export class Engine {
       e.preventDefault()
       const touch = e.touches[0]
       if (touch) {
-        useGameStore.getState().updateMousePosition(touch.clientX, touch.clientY)
+        const state = useGameStore.getState()
+        state.updateMousePosition(touch.clientX, touch.clientY)
+        state.resetAFK()
       }
     }, { passive: false })
 
@@ -44,6 +50,9 @@ export class Engine {
     window.addEventListener('keydown', (e) => {
       const state = useGameStore.getState()
       if (state.status !== 'playing') return
+
+      // 任何按键都重置 AFK
+      state.resetAFK()
 
       switch (e.code) {
         case 'Space':
@@ -73,6 +82,9 @@ export class Engine {
     const state = useGameStore.getState()
 
     if (state.status === 'playing') {
+      // 检查 AFK 状态
+      state.checkAFK()
+
       // 更新玩家位置
       state.updatePlayer()
 
@@ -99,7 +111,7 @@ export class Engine {
     }
 
     // 渲染
-    this.renderer.render(state.cells, state.foods, state.players, state.hotspots, state.viruses)
+    this.renderer.render(state.cells, state.foods, state.players, state.hotspots, state.viruses, state.isAFK, state.afkWarning)
 
     this.animationId = requestAnimationFrame(this.loop)
   }

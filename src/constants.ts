@@ -71,6 +71,14 @@ export const VIRUS = {
   RESPAWN_TIME: 30000, // 重生时间 (ms)
 } as const
 
+// AFK 检测配置
+export const AFK = {
+  WARN_TIME: 10000, // 10秒无输入显示警告
+  TIMEOUT: 30000, // 30秒无输入标记为 AFK
+  KICK_TIME: 120000, // 120秒踢出房间
+  DECEL_RATE: 0.95, // AFK 时的减速率
+} as const
+
 // 网络配置
 export const NETWORK = {
   SYNC_RATE: 50, // ms, 状态同步频率

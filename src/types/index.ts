@@ -34,6 +34,7 @@ export interface PlayerState {
   radius: number
   color: string
   spawnTime: number
+  isAFK?: boolean
 }
 
 export type GameStatus = 'start' | 'playing' | 'gameover'

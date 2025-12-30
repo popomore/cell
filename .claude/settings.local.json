@@ -1,6 +1,7 @@
 {
   "permissions": {
     "allow": [
+      "Bash(PATH=\"$HOME/.volta/bin:$PATH\" npm run build:*)"
     ]
   }
 }

@@ -59,7 +59,7 @@ function startSyncing() {
   if (syncInterval) return
 
   syncInterval = window.setInterval(() => {
-    const { cells, playerId, playerName, status } = useGameStore.getState()
+    const { cells, playerId, playerName, status, isAFK } = useGameStore.getState()
     if (cells.length === 0 || status !== 'playing' || !channel) return
 
     // 获取最大的细胞作为主细胞进行同步
@@ -82,6 +82,7 @@ function startSyncing() {
       radius: totalRadius,
       color: mainCell.color,
       spawnTime: mainCell.spawnTime,
+      isAFK,
     }
 
     channel.send({

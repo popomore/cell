@@ -117,7 +117,7 @@ export class Renderer {
   }
 
   // 绘制细胞
-  drawCell(cell: Cell | PlayerState, player: Cell, isCurrentPlayer = false) {
+  drawCell(cell: Cell | PlayerState, player: Cell, isCurrentPlayer = false, forceAFK = false) {
     const camera = this.getCamera(player)
     const screen = this.worldToScreen(cell.x, cell.y, camera)
 
@@ -162,9 +162,10 @@ export class Renderer {
     gradient.addColorStop(1, cell.color)
     this.ctx.fillStyle = gradient
 
-    // 保护期内半透明
-    if (isProtected) {
-      this.ctx.globalAlpha = 0.7
+    // 保护期内半透明，AFK 也降低透明度
+    const isOtherAFK = !isCurrentPlayer && 'isAFK' in cell && (cell as PlayerState).isAFK
+    if (isProtected || isOtherAFK || forceAFK) {
+      this.ctx.globalAlpha = isOtherAFK || forceAFK ? 0.5 : 0.7
     }
     this.ctx.fill()
     this.ctx.globalAlpha = 1
@@ -199,6 +200,13 @@ export class Renderer {
         this.ctx.font = `bold ${Math.max(10, cell.radius / 4)}px sans-serif`
         this.ctx.fillText(`🛡️ ${remaining}s`, screen.x, screen.y - cell.radius - 15)
       }
+    }
+
+    // 其他玩家 AFK 时显示图标
+    if (isOtherAFK) {
+      this.ctx.fillStyle = 'rgba(255, 100, 100, 0.9)'
+      this.ctx.font = `bold ${Math.max(12, cell.radius / 3)}px sans-serif`
+      this.ctx.fillText('💤', screen.x, screen.y - cell.radius - 15)
     }
   }
 
@@ -316,13 +324,47 @@ export class Renderer {
     }
   }
 
+  // 绘制 AFK 指示器
+  private drawAFKIndicator(cell: Cell, camera: { x: number; y: number }, isWarning: boolean, isAFK: boolean) {
+    if (!isWarning && !isAFK) return
+
+    const screen = this.worldToScreen(cell.x, cell.y, camera)
+
+    // AFK 图标位置（在细胞上方）
+    const iconY = screen.y - cell.radius - 30
+
+    // 绘制 AFK 文字和图标
+    this.ctx.textAlign = 'center'
+    this.ctx.textBaseline = 'middle'
+
+    if (isAFK) {
+      // 完全 AFK 状态
+      this.ctx.font = 'bold 16px sans-serif'
+      this.ctx.fillStyle = 'rgba(255, 100, 100, 0.9)'
+      this.ctx.shadowColor = 'rgba(0, 0, 0, 0.5)'
+      this.ctx.shadowBlur = 4
+      this.ctx.fillText('💤 AFK', screen.x, iconY)
+      this.ctx.shadowBlur = 0
+    } else if (isWarning) {
+      // 警告状态
+      this.ctx.font = 'bold 14px sans-serif'
+      this.ctx.fillStyle = 'rgba(255, 200, 100, 0.9)'
+      this.ctx.shadowColor = 'rgba(0, 0, 0, 0.5)'
+      this.ctx.shadowBlur = 4
+      this.ctx.fillText('⚠️ 移动一下!', screen.x, iconY)
+      this.ctx.shadowBlur = 0
+    }
+  }
+
   // 渲染一帧
   render(
     cells: Cell[],
     foods: Food[],
     players: Map<string, PlayerState>,
     hotspots: Hotspot[] = [],
-    viruses: Virus[] = []
+    viruses: Virus[] = [],
+    isAFK: boolean = false,
+    afkWarning: boolean = false
   ) {
     this.clear()
 
@@ -332,6 +374,8 @@ export class Renderer {
     const mainCell = cells.reduce((largest, cell) =>
       cell.radius > largest.radius ? cell : largest
     )
+
+    const camera = this.getCamera(mainCell)
 
     // 绘制网格
     this.drawGrid(mainCell)
@@ -352,7 +396,12 @@ export class Renderer {
 
     // 绘制所有自己的细胞（最后绘制，在最上层）
     for (const cell of cells) {
-      this.drawCell(cell, mainCell, true)
+      this.drawCell(cell, mainCell, true, isAFK)
+    }
+
+    // 绘制 AFK 指示器（在最上层）
+    if (afkWarning || isAFK) {
+      this.drawAFKIndicator(mainCell, camera, afkWarning, isAFK)
     }
   }
 }

@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import type { Cell, Food, PlayerState, GameStatus, Hotspot, Virus } from '../types'
-import { WORLD, FOOD, COLORS, CELL, DEATH, DECAY, HOTSPOT, SKILL, VIRUS, radiusToMass, massToRadius, getSpeed } from '../constants'
+import { WORLD, FOOD, COLORS, CELL, DEATH, DECAY, HOTSPOT, SKILL, VIRUS, AFK, radiusToMass, massToRadius, getSpeed } from '../constants'
 
 interface GameState {
   // 游戏状态
@@ -40,6 +40,11 @@ interface GameState {
   // 上一局数据（用于复活继承）
   lastMass: number
 
+  // AFK 状态
+  lastInputTime: number
+  isAFK: boolean
+  afkWarning: boolean
+
   // 操作
   setPlayerName: (name: string) => void
   startGame: (name: string) => void
@@ -69,6 +74,9 @@ interface GameState {
   initViruses: () => void
   checkVirusCollision: () => void
   respawnVirus: (id: string) => void
+  // AFK
+  resetAFK: () => void
+  checkAFK: () => void
 }
 
 function generateId(): string {
@@ -170,6 +178,9 @@ export const useGameStore = create<GameState>((set, get) => ({
   startTime: 0,
   survivalTime: 0,
   lastMass: 0,
+  lastInputTime: 0,
+  isAFK: false,
+  afkWarning: false,
 
   // 获取主细胞（最大的那个）
   getMainCell: () => {
@@ -214,6 +225,9 @@ export const useGameStore = create<GameState>((set, get) => ({
       viruses: generateViruses(),
       startTime: now,
       survivalTime: 0,
+      lastInputTime: now,
+      isAFK: false,
+      afkWarning: false,
     })
   },
 
@@ -264,7 +278,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   setTouchEnd: () => set({ isTouching: false }),
 
   updatePlayer: () => {
-    const { cells, mouseX, mouseY, touchCenterX, touchCenterY, isTouching, status } = get()
+    const { cells, mouseX, mouseY, touchCenterX, touchCenterY, isTouching, status, isAFK } = get()
     if (cells.length === 0 || status !== 'playing') return
 
     // 计算控制中心点
@@ -293,8 +307,8 @@ export const useGameStore = create<GameState>((set, get) => ({
         newY += cell.vy ?? 0
       }
 
-      // 如果有移动输入，更新位置
-      if (distance >= 10) {
+      // AFK 时不响应移动输入，只保留惯性
+      if (!isAFK && distance >= 10) {
         const nx = dx / distance
         const ny = dy / distance
         newX += nx * speed
@@ -814,5 +828,41 @@ export const useGameStore = create<GameState>((set, get) => ({
     }
 
     set({ viruses: [...viruses, newVirus] })
+  },
+
+  // 重置 AFK 状态（用户有输入时调用）
+  resetAFK: () => {
+    set({
+      lastInputTime: Date.now(),
+      isAFK: false,
+      afkWarning: false,
+    })
+  },
+
+  // 检查 AFK 状态
+  checkAFK: () => {
+    const { status, lastInputTime, isAFK, afkWarning, endGame } = get()
+    if (status !== 'playing') return
+
+    const now = Date.now()
+    const idleTime = now - lastInputTime
+
+    // 超过踢出时间，结束游戏
+    if (idleTime >= AFK.KICK_TIME) {
+      endGame()
+      return
+    }
+
+    // 超过 AFK 时间，标记为 AFK
+    if (idleTime >= AFK.TIMEOUT && !isAFK) {
+      set({ isAFK: true })
+      return
+    }
+
+    // 超过警告时间，显示警告
+    if (idleTime >= AFK.WARN_TIME && !afkWarning) {
+      set({ afkWarning: true })
+      return
+    }
   },
 }))
