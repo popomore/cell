@@ -1,0 +1,1 @@
+{"root":["./src/constants.ts","./src/main.tsx","./src/vite-env.d.ts","./src/game/engine.ts","./src/game/renderer.ts","./src/network/gamechannel.ts","./src/network/supabaseclient.ts","./src/stores/gamestore.ts","./src/types/index.ts","./src/ui/app.tsx","./src/ui/components/gameover.tsx","./src/ui/components/startscreen.tsx"],"version":"5.6.3"}
