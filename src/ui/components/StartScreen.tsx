@@ -21,12 +21,12 @@ export function StartScreen() {
   return (
     <div style={styles.container}>
       <div style={styles.modal}>
-        <h1 style={styles.title}>Cell.io</h1>
-        <p style={styles.subtitle}>吞噬其他玩家，成为最大的细胞！</p>
+        <h1 style={styles.title}>Cell</h1>
+        <p style={styles.subtitle}>Consume other players and become the largest cell!</p>
 
         <input
           type="text"
-          placeholder="输入用户名"
+          placeholder="Enter your name"
           value={name}
           onChange={(e) => setName(e.target.value)}
           onKeyDown={handleKeyDown}
@@ -36,13 +36,13 @@ export function StartScreen() {
         />
 
         <button onClick={handleStart} style={styles.button}>
-          开始游戏
+          Start Game
         </button>
 
         <div style={styles.instructions}>
-          <p>🖱️ 鼠标控制方向</p>
-          <p>🟢 吃掉食物和比你小的玩家</p>
-          <p>🔴 避开比你大的玩家</p>
+          <p>🖱️ Mouse controls direction</p>
+          <p>🟢 Eat food and smaller players</p>
+          <p>🔴 Avoid larger players</p>
         </div>
       </div>
     </div>

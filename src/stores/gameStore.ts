@@ -3,49 +3,49 @@ import type { Cell, Food, PlayerState, GameStatus, Hotspot, Virus } from '../typ
 import { WORLD, FOOD, COLORS, CELL, DEATH, DECAY, HOTSPOT, SKILL, VIRUS, AFK, radiusToMass, massToRadius, getSpeed } from '../constants'
 
 interface GameState {
-  // 游戏状态
+  // Game state
   status: GameStatus
   playerName: string
   playerId: string
 
-  // 玩家细胞（分裂后可能有多个）
+  // Player cells (can have multiple after split)
   cells: Cell[]
 
-  // 其他玩家
+  // Other players
   players: Map<string, PlayerState>
 
-  // 食物
+  // Food
   foods: Food[]
 
-  // 资源热区
+  // Resource hotspots
   hotspots: Hotspot[]
   nextHotspotMove: number
 
-  // 病毒
+  // Viruses
   viruses: Virus[]
 
-  // 鼠标/触摸位置（屏幕坐标）
+  // Mouse/touch position (screen coordinates)
   mouseX: number
   mouseY: number
 
-  // 触屏控制中心点
+  // Touch control center point
   touchCenterX: number
   touchCenterY: number
   isTouching: boolean
 
-  // 存活时间
+  // Survival time
   startTime: number
   survivalTime: number
 
-  // 上一局数据（用于复活继承）
+  // Last game data (for respawn inheritance)
   lastMass: number
 
-  // AFK 状态
+  // AFK state
   lastInputTime: number
   isAFK: boolean
   afkWarning: boolean
 
-  // 操作
+  // Actions
   setPlayerName: (name: string) => void
   startGame: (name: string) => void
   endGame: () => void
@@ -63,14 +63,14 @@ interface GameState {
   applyDecay: () => void
   initHotspots: () => void
   updateHotspots: () => void
-  // 技能
+  // Skills
   split: () => void
   ejectMass: () => void
   mergeCells: () => void
   updateCellVelocity: () => void
-  // 兼容性：获取主细胞
+  // Compatibility: get main cell
   getMainCell: () => Cell | null
-  // 病毒
+  // Viruses
   initViruses: () => void
   checkVirusCollision: () => void
   respawnVirus: (id: string) => void
@@ -96,7 +96,7 @@ function randomColor(colors: readonly string[]): string {
 
 function generateHotspots(): Hotspot[] {
   const hotspots: Hotspot[] = []
-  const margin = HOTSPOT.RADIUS + 100 // 离边界的距离
+  const margin = HOTSPOT.RADIUS + 100 // Distance from boundary
 
   for (let i = 0; i < HOTSPOT.COUNT; i++) {
     hotspots.push({
@@ -129,11 +129,11 @@ function generateViruses(): Virus[] {
   return viruses
 }
 
-// 生成食物位置，偏向热区
+// Generate food position, biased towards hotspots
 function generateFoodPosition(hotspots: Hotspot[]): { x: number; y: number } {
-  // 有一定概率在热区内生成
+  // Chance to spawn inside hotspot
   if (hotspots.length > 0 && Math.random() < 0.6) {
-    // 60% 概率在热区内
+    // 60% chance inside hotspot
     const hotspot = hotspots[Math.floor(Math.random() * hotspots.length)]!
     const angle = Math.random() * Math.PI * 2
     const distance = Math.random() * hotspot.radius
@@ -142,7 +142,7 @@ function generateFoodPosition(hotspots: Hotspot[]): { x: number; y: number } {
       y: Math.max(0, Math.min(WORLD.HEIGHT, hotspot.y + Math.sin(angle) * distance)),
     }
   }
-  // 40% 概率在普通位置
+  // 40% chance at random position
   return randomPosition()
 }
 
@@ -182,7 +182,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   isAFK: false,
   afkWarning: false,
 
-  // 获取主细胞（最大的那个）
+  // Get main cell (the largest one)
   getMainCell: () => {
     const { cells } = get()
     if (cells.length === 0) return null
@@ -200,7 +200,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     const playerId = generateId()
     const playerColor = randomColor(COLORS.PLAYER)
 
-    // 复活继承：继承上一局质量的一部分
+    // Respawn inheritance: inherit part of last game's mass
     const inheritedMass = lastMass * DEATH.RESPAWN_INHERIT_RATIO
     const initialMass = radiusToMass(CELL.INITIAL_RADIUS) + inheritedMass
     const initialRadius = massToRadius(initialMass)
@@ -233,7 +233,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   endGame: () => {
     const { cells } = get()
-    // 保存死亡时的总质量，用于下次复活继承
+    // Save total mass at death for respawn inheritance
     const totalMass = cells.reduce((sum, cell) => sum + radiusToMass(cell.radius), 0)
     set({
       status: 'gameover',
@@ -242,23 +242,23 @@ export const useGameStore = create<GameState>((set, get) => ({
     })
   },
 
-  // 生成死亡碎片
+  // Spawn death fragments
   spawnFragments: (x, y, mass) => {
     const { foods } = get()
     const fragmentMass = mass / DEATH.FRAGMENT_COUNT
-    const fragmentRadius = massToRadius(fragmentMass) * 0.5 // 碎片半径
+    const fragmentRadius = massToRadius(fragmentMass) * 0.5 // Fragment radius
     const newFragments: Food[] = []
 
     for (let i = 0; i < DEATH.FRAGMENT_COUNT; i++) {
       const angle = (i / DEATH.FRAGMENT_COUNT) * Math.PI * 2
-      const distance = 30 + Math.random() * 50 // 随机散开距离
+      const distance = 30 + Math.random() * 50 // Random scatter distance
       newFragments.push({
         id: generateId(),
         x: x + Math.cos(angle) * distance,
         y: y + Math.sin(angle) * distance,
         color: randomColor(COLORS.FOOD),
         radius: Math.max(FOOD.RADIUS, fragmentRadius),
-        value: fragmentMass / 10, // 碎片价值
+        value: fragmentMass / 10, // Fragment value
       })
     }
 
@@ -281,33 +281,33 @@ export const useGameStore = create<GameState>((set, get) => ({
     const { cells, mouseX, mouseY, touchCenterX, touchCenterY, isTouching, status, isAFK } = get()
     if (cells.length === 0 || status !== 'playing') return
 
-    // 计算控制中心点
-    // 触屏模式：以触摸起始点为中心
-    // 鼠标模式：以屏幕中心为中心
+    // Calculate control center point
+    // Touch mode: use touch start point as center
+    // Mouse mode: use screen center
     const centerX = isTouching ? touchCenterX : window.innerWidth / 2
     const centerY = isTouching ? touchCenterY : window.innerHeight / 2
 
-    // 计算从中心到当前位置的方向向量
+    // Calculate direction vector from center to current position
     const dx = mouseX - centerX
     const dy = mouseY - centerY
     const distance = Math.sqrt(dx * dx + dy * dy)
 
-    // 更新所有细胞
+    // Update all cells
     const updatedCells = cells.map(cell => {
-      // 根据质量计算速度
+      // Calculate speed based on mass
       const mass = radiusToMass(cell.radius)
       const speed = getSpeed(mass)
 
       let newX = cell.x
       let newY = cell.y
 
-      // 处理弹射速度（分裂后的惯性）
+      // Handle ejection velocity (inertia after split)
       if (cell.vx || cell.vy) {
         newX += cell.vx ?? 0
         newY += cell.vy ?? 0
       }
 
-      // AFK 时不响应移动输入，只保留惯性
+      // Don't respond to movement input when AFK, only keep inertia
       if (!isAFK && distance >= 10) {
         const nx = dx / distance
         const ny = dy / distance
@@ -315,7 +315,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         newY += ny * speed
       }
 
-      // 边界限制
+      // Boundary limit
       newX = Math.max(cell.radius, Math.min(WORLD.WIDTH - cell.radius, newX))
       newY = Math.max(cell.radius, Math.min(WORLD.HEIGHT - cell.radius, newY))
 
@@ -345,11 +345,11 @@ export const useGameStore = create<GameState>((set, get) => ({
         const foodRadius = food.radius ?? FOOD.RADIUS
 
         if (distance < cell.radius + foodRadius * 0.5) {
-          // 吃到食物/碎片
+          // Ate food/fragment
           const foodValue = food.value ?? FOOD.VALUE
           massGained += foodValue
 
-          // 如果是碎片（有 value 属性），不生成新食物
+          // If it's a fragment (has value property), don't spawn new food
           if (!food.value) {
             const pos = generateFoodPosition(hotspots)
             remainingFoods.push({
@@ -387,7 +387,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     const playersToRemove: string[] = []
 
     for (const cell of updatedCells) {
-      // 检查此细胞是否在新手保护期内
+      // Check if this cell is in spawn protection
       const isCellProtected = now - cell.spawnTime < CELL.SPAWN_PROTECT_TIME
 
       for (const [id, other] of players) {
@@ -395,41 +395,41 @@ export const useGameStore = create<GameState>((set, get) => ({
         const dy = cell.y - other.y
         const distance = Math.sqrt(dx * dx + dy * dy)
 
-        // 检查是否发生碰撞
+        // Check for collision
         if (distance < cell.radius + other.radius) {
-          // 检查对方是否在新手保护期内
+          // Check if other is in spawn protection
           const isOtherProtected = now - other.spawnTime < CELL.SPAWN_PROTECT_TIME
 
           if (cell.radius > other.radius * CELL.EAT_RATIO && !isOtherProtected) {
-            // 我方吃掉对方（对方不在保护期内）
+            // We eat the other (other not protected)
             const currentMass = radiusToMass(cell.radius)
             const otherMass = radiusToMass(other.radius)
 
-            // 只获得 70% 质量，30% 爆散成碎片
+            // Only gain 70% mass, 30% scattered as fragments
             const gainedMass = otherMass * DEATH.GAIN_RATIO
             const fragmentMass = otherMass * DEATH.SPLIT_RATIO
 
             const newMass = currentMass + gainedMass
             const newRadius = massToRadius(newMass)
 
-            // 生成死亡碎片
+            // Spawn death fragments
             spawnFragments(other.x, other.y, fragmentMass)
 
-            // 更新吃到的细胞
+            // Update the cell that ate
             updatedCells = updatedCells.map(c =>
               c.id === cell.id ? { ...c, radius: newRadius } : c
             )
             playersToRemove.push(id)
           } else if (other.radius > cell.radius * CELL.EAT_RATIO && !isCellProtected) {
-            // 此细胞被吃掉（不在保护期内）
-            // 生成死亡碎片
+            // This cell gets eaten (not protected)
+            // Spawn death fragments
             const cellMass = radiusToMass(cell.radius)
             spawnFragments(cell.x, cell.y, cellMass * DEATH.SPLIT_RATIO)
 
-            // 移除此细胞
+            // Remove this cell
             updatedCells = updatedCells.filter(c => c.id !== cell.id)
 
-            // 如果所有细胞都被吃掉，游戏结束
+            // If all cells eaten, game over
             if (updatedCells.length === 0) {
               endGame()
               return
@@ -439,7 +439,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       }
     }
 
-    // 移除被吃掉的玩家
+    // Remove eaten players
     if (playersToRemove.length > 0) {
       const newPlayers = new Map(players)
       for (const id of playersToRemove) {
@@ -453,7 +453,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   updateOtherPlayer: (state) => {
     const { players, playerId } = get()
-    // 不要添加自己
+    // Don't add self
     if (state.id === playerId) return
 
     const newPlayers = new Map(players)
@@ -484,7 +484,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     set({ foods: [...foods.filter(f => f.id !== id), newFood] })
   },
 
-  // 质量衰减
+  // Mass decay
   applyDecay: () => {
     const { cells, status } = get()
     if (cells.length === 0 || status !== 'playing') return
@@ -492,10 +492,10 @@ export const useGameStore = create<GameState>((set, get) => ({
     const updatedCells = cells.map(cell => {
       const mass = radiusToMass(cell.radius)
 
-      // 小体型不衰减
+      // Small cells don't decay
       if (mass < DECAY.START_MASS) return cell
 
-      // 计算衰减率
+      // Calculate decay rate
       let decayRate = 0
       if (mass >= DECAY.HIGH_MASS) {
         decayRate = DECAY.RATE_HIGH
@@ -503,7 +503,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         decayRate = DECAY.RATE_MID
       }
 
-      // 应用衰减
+      // Apply decay
       const newMass = Math.max(DECAY.MIN_MASS, mass * (1 - decayRate))
       const newRadius = massToRadius(newMass)
 
@@ -513,7 +513,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     set({ cells: updatedCells })
   },
 
-  // 初始化热区
+  // Initialize hotspots
   initHotspots: () => {
     set({
       hotspots: generateHotspots(),
@@ -521,14 +521,14 @@ export const useGameStore = create<GameState>((set, get) => ({
     })
   },
 
-  // 更新热区（迁移）
+  // Update hotspots (migration)
   updateHotspots: () => {
     const { nextHotspotMove, status } = get()
     if (status !== 'playing') return
 
     const now = Date.now()
     if (now >= nextHotspotMove) {
-      // 迁移热区
+      // Migrate hotspots
       set({
         hotspots: generateHotspots(),
         nextHotspotMove: getNextHotspotMoveTime(),
@@ -536,7 +536,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     }
   },
 
-  // 分裂技能 (Space)
+  // Split skill (Space)
   split: () => {
     const { cells, mouseX, mouseY, touchCenterX, touchCenterY, isTouching, status } = get()
     if (cells.length === 0 || status !== 'playing') return
@@ -544,7 +544,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     const now = Date.now()
 
-    // 计算分裂方向
+    // Calculate split direction
     const centerX = isTouching ? touchCenterX : window.innerWidth / 2
     const centerY = isTouching ? touchCenterY : window.innerHeight / 2
     const dx = mouseX - centerX
@@ -561,24 +561,24 @@ export const useGameStore = create<GameState>((set, get) => ({
     for (const cell of cells) {
       const mass = radiusToMass(cell.radius)
 
-      // 质量太小不能分裂
+      // Too small to split
       if (mass < SKILL.SPLIT_MIN_MASS * 2) {
         newCells.push(cell)
         continue
       }
 
-      // 分裂后的质量
+      // Mass after split
       const halfMass = mass / 2
       const newRadius = massToRadius(halfMass)
 
-      // 原细胞变小
+      // Original cell shrinks
       newCells.push({
         ...cell,
         radius: newRadius,
         mergeTime: now + SKILL.MERGE_DELAY,
       })
 
-      // 新细胞弹射出去
+      // New cell ejects out
       newCells.push({
         id: generateId(),
         name: cell.name,
@@ -586,7 +586,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         y: cell.y + ny * cell.radius,
         radius: newRadius,
         color: cell.color,
-        spawnTime: cell.spawnTime, // 继承出生时间
+        spawnTime: cell.spawnTime, // Inherit spawn time
         vx: nx * SKILL.SPLIT_SPEED,
         vy: ny * SKILL.SPLIT_SPEED,
         mergeTime: now + SKILL.MERGE_DELAY,
@@ -596,12 +596,12 @@ export const useGameStore = create<GameState>((set, get) => ({
     set({ cells: newCells })
   },
 
-  // 喷射质量 (W)
+  // Eject mass (W)
   ejectMass: () => {
     const { cells, foods, mouseX, mouseY, touchCenterX, touchCenterY, isTouching, status } = get()
     if (cells.length === 0 || status !== 'playing') return
 
-    // 获取最大的细胞
+    // Get the largest cell
     const mainCell = cells.reduce((largest, cell) =>
       cell.radius > largest.radius ? cell : largest
     )
@@ -609,7 +609,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     const mass = radiusToMass(mainCell.radius)
     if (mass < SKILL.EJECT_MIN_MASS) return
 
-    // 计算喷射方向
+    // Calculate eject direction
     const centerX = isTouching ? touchCenterX : window.innerWidth / 2
     const centerY = isTouching ? touchCenterY : window.innerHeight / 2
     const dx = mouseX - centerX
@@ -621,7 +621,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     const nx = dx / distance
     const ny = dy / distance
 
-    // 创建喷射物
+    // Create ejected mass
     const ejectRadius = massToRadius(SKILL.EJECT_MASS)
     const ejectedFood: Food = {
       id: generateId(),
@@ -632,7 +632,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       value: SKILL.EJECT_MASS / 10,
     }
 
-    // 减少细胞质量
+    // Reduce cell mass
     const newMass = mass - SKILL.EJECT_MASS
     const newRadius = massToRadius(newMass)
 
@@ -646,7 +646,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     })
   },
 
-  // 合并自己的细胞
+  // Merge own cells
   mergeCells: () => {
     const { cells, status } = get()
     if (cells.length <= 1 || status !== 'playing') return
@@ -666,23 +666,23 @@ export const useGameStore = create<GameState>((set, get) => ({
           const cellB = mergedCells[j]
           if (!cellB) continue
 
-          // 检查是否都过了合并延迟
+          // Check if both past merge delay
           if (cellA.mergeTime && cellA.mergeTime > now) continue
           if (cellB.mergeTime && cellB.mergeTime > now) continue
 
-          // 检查是否碰撞
+          // Check for collision
           const dx = cellA.x - cellB.x
           const dy = cellA.y - cellB.y
           const distance = Math.sqrt(dx * dx + dy * dy)
 
           if (distance < (cellA.radius + cellB.radius) * 0.8) {
-            // 合并
+            // Merge
             const massA = radiusToMass(cellA.radius)
             const massB = radiusToMass(cellB.radius)
             const newMass = massA + massB
             const newRadius = massToRadius(newMass)
 
-            // 保留较大的那个
+            // Keep the larger one
             const bigger = cellA.radius >= cellB.radius ? cellA : cellB
             const merged: Cell = {
               ...bigger,
@@ -692,7 +692,7 @@ export const useGameStore = create<GameState>((set, get) => ({
               mergeTime: undefined,
             }
 
-            // 移除被合并的，更新合并后的
+            // Remove merged, update merged cell
             mergedCells = mergedCells.filter((_, idx) => idx !== i && idx !== j)
             mergedCells.push(merged)
             hasChange = true
@@ -709,7 +709,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     }
   },
 
-  // 更新细胞弹射速度（衰减）
+  // Update cell ejection velocity (decay)
   updateCellVelocity: () => {
     const { cells, status } = get()
     if (cells.length === 0 || status !== 'playing') return
@@ -720,7 +720,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       const vx = (cell.vx ?? 0) * SKILL.SPLIT_DECAY
       const vy = (cell.vy ?? 0) * SKILL.SPLIT_DECAY
 
-      // 速度太小就停止
+      // Stop if velocity too small
       if (Math.abs(vx) < 0.1 && Math.abs(vy) < 0.1) {
         return { ...cell, vx: undefined, vy: undefined }
       }
@@ -731,12 +731,12 @@ export const useGameStore = create<GameState>((set, get) => ({
     set({ cells: updatedCells })
   },
 
-  // 初始化病毒
+  // Initialize viruses
   initViruses: () => {
     set({ viruses: generateViruses() })
   },
 
-  // 检查病毒碰撞
+  // Check virus collision
   checkVirusCollision: () => {
     const { cells, viruses, status } = get()
     if (cells.length === 0 || status !== 'playing') return
@@ -754,20 +754,20 @@ export const useGameStore = create<GameState>((set, get) => ({
         const dy = cell.y - virus.y
         const distance = Math.sqrt(dx * dx + dy * dy)
 
-        // 检查碰撞
+        // Check collision
         if (distance < cell.radius + virus.radius * 0.5) {
           const mass = radiusToMass(cell.radius)
 
-          // 质量足够大才会被病毒分裂
+          // Large enough to be split by virus
           if (mass >= VIRUS.SPLIT_MASS) {
-            // 细胞被分裂
+            // Cell gets split
             const splitMass = mass / VIRUS.SPLIT_COUNT
             const splitRadius = massToRadius(splitMass)
 
-            // 移除原细胞
+            // Remove original cell
             newCells = newCells.filter((_, idx) => idx !== i)
 
-            // 创建分裂后的细胞
+            // Create split cells
             for (let j = 0; j < VIRUS.SPLIT_COUNT; j++) {
               const angle = (j / VIRUS.SPLIT_COUNT) * Math.PI * 2
               const speed = SKILL.SPLIT_SPEED * 0.8
@@ -786,22 +786,22 @@ export const useGameStore = create<GameState>((set, get) => ({
               })
             }
 
-            // 标记病毒需要移除
+            // Mark virus for removal
             virusesToRemove.push(virus.id)
             break
           } else if (cell.radius > virus.radius) {
-            // 小细胞吃掉病毒
+            // Small cell eats virus
             virusesToRemove.push(virus.id)
           }
         }
       }
     }
 
-    // 移除被碰到的病毒（稍后重生）
+    // Remove touched viruses (respawn later)
     if (virusesToRemove.length > 0) {
       const newViruses = viruses.filter(v => !virusesToRemove.includes(v.id))
 
-      // 延迟重生病毒
+      // Delayed virus respawn
       for (const id of virusesToRemove) {
         setTimeout(() => {
           useGameStore.getState().respawnVirus(id)
@@ -814,7 +814,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     }
   },
 
-  // 重生病毒
+  // Respawn virus
   respawnVirus: (id) => {
     const { viruses, status } = get()
     if (status !== 'playing') return
@@ -830,7 +830,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     set({ viruses: [...viruses, newVirus] })
   },
 
-  // 重置 AFK 状态（用户有输入时调用）
+  // Reset AFK state (called on user input)
   resetAFK: () => {
     set({
       lastInputTime: Date.now(),
@@ -839,7 +839,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     })
   },
 
-  // 检查 AFK 状态
+  // Check AFK state
   checkAFK: () => {
     const { status, lastInputTime, isAFK, afkWarning, endGame } = get()
     if (status !== 'playing') return
@@ -847,19 +847,19 @@ export const useGameStore = create<GameState>((set, get) => ({
     const now = Date.now()
     const idleTime = now - lastInputTime
 
-    // 超过踢出时间，结束游戏
+    // Exceeded kick time, end game
     if (idleTime >= AFK.KICK_TIME) {
       endGame()
       return
     }
 
-    // 超过 AFK 时间，标记为 AFK
+    // Exceeded AFK time, mark as AFK
     if (idleTime >= AFK.TIMEOUT && !isAFK) {
       set({ isAFK: true })
       return
     }
 
-    // 超过警告时间，显示警告
+    // Exceeded warning time, show warning
     if (idleTime >= AFK.WARN_TIME && !afkWarning) {
       set({ afkWarning: true })
       return

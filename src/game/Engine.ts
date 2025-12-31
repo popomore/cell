@@ -9,19 +9,19 @@ export class Engine {
     this.renderer = new Renderer(canvas)
     this.renderer.resize()
 
-    // 监听窗口大小变化
+    // Listen for window resize
     window.addEventListener('resize', () => {
       this.renderer.resize()
     })
 
-    // 监听鼠标移动
+    // Listen for mouse movement
     window.addEventListener('mousemove', (e) => {
       const state = useGameStore.getState()
       state.updateMousePosition(e.clientX, e.clientY)
       state.resetAFK()
     })
 
-    // 监听触屏（以触摸起始点为控制中心）
+    // Listen for touch (use touch start point as control center)
     canvas.addEventListener('touchstart', (e) => {
       e.preventDefault()
       const touch = e.touches[0]
@@ -46,12 +46,12 @@ export class Engine {
       useGameStore.getState().setTouchEnd()
     })
 
-    // 监听键盘事件
+    // Listen for keyboard events
     window.addEventListener('keydown', (e) => {
       const state = useGameStore.getState()
       if (state.status !== 'playing') return
 
-      // 任何按键都重置 AFK
+      // Any key press resets AFK
       state.resetAFK()
 
       switch (e.code) {
@@ -82,35 +82,35 @@ export class Engine {
     const state = useGameStore.getState()
 
     if (state.status === 'playing') {
-      // 检查 AFK 状态
+      // Check AFK state
       state.checkAFK()
 
-      // 更新玩家位置
+      // Update player position
       state.updatePlayer()
 
-      // 更新细胞弹射速度
+      // Update cell ejection velocity
       state.updateCellVelocity()
 
-      // 检查食物碰撞
+      // Check food collision
       state.checkFoodCollision()
 
-      // 检查玩家碰撞
+      // Check player collision
       state.checkPlayerCollision()
 
-      // 合并自己的细胞
+      // Merge own cells
       state.mergeCells()
 
-      // 检查病毒碰撞
+      // Check virus collision
       state.checkVirusCollision()
 
-      // 质量衰减
+      // Apply mass decay
       state.applyDecay()
 
-      // 更新热区
+      // Update hotspots
       state.updateHotspots()
     }
 
-    // 渲染
+    // Render
     this.renderer.render(state.cells, state.foods, state.players, state.hotspots, state.viruses, state.isAFK, state.afkWarning)
 
     this.animationId = requestAnimationFrame(this.loop)

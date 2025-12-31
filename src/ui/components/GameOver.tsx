@@ -14,11 +14,11 @@ export function GameOver() {
   return (
     <div style={styles.container}>
       <div style={styles.modal}>
-        <h1 style={styles.title}>游戏结束</h1>
-        <p style={styles.message}>你被吃掉了！</p>
+        <h1 style={styles.title}>Game Over</h1>
+        <p style={styles.message}>You were eaten!</p>
 
         <button onClick={handleRestart} style={styles.button}>
-          再来一次
+          Play Again
         </button>
       </div>
     </div>

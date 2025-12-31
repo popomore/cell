@@ -22,13 +22,13 @@ export function joinGameChannel() {
     },
   })
 
-  // 监听其他玩家的状态广播
+  // Listen for other players' state broadcasts
   channel.on('broadcast', { event: 'player_state' }, ({ payload }) => {
     const state = payload as PlayerState
     useGameStore.getState().updateOtherPlayer(state)
   })
 
-  // 监听玩家离开
+  // Listen for player leave
   channel.on('presence', { event: 'leave' }, ({ leftPresences }) => {
     for (const presence of leftPresences) {
       const id = (presence as { player_id?: string }).player_id
@@ -62,12 +62,12 @@ function startSyncing() {
     const { cells, playerId, playerName, status, isAFK } = useGameStore.getState()
     if (cells.length === 0 || status !== 'playing' || !channel) return
 
-    // 获取最大的细胞作为主细胞进行同步
+    // Get largest cell as main cell for sync
     const mainCell = cells.reduce((largest, cell) =>
       cell.radius > largest.radius ? cell : largest
     )
 
-    // 计算总质量对应的半径（用于显示总体大小）
+    // Calculate total mass radius (for display size)
     const totalMass = cells.reduce((sum, cell) => {
       const mass = Math.PI * cell.radius * cell.radius
       return sum + mass
@@ -100,7 +100,7 @@ function stopSyncing() {
   }
 }
 
-// 广播玩家死亡
+// Broadcast player death
 export function broadcastDeath() {
   const { playerId } = useGameStore.getState()
   if (!playerId || !channel) return

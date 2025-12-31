@@ -22,7 +22,7 @@ export class Renderer {
     this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height)
   }
 
-  // 计算相机偏移（玩家始终在屏幕中心）
+  // Calculate camera offset (player always at screen center)
   private getCamera(player: Cell) {
     return {
       x: player.x - this.canvas.width / 2,
@@ -30,7 +30,7 @@ export class Renderer {
     }
   }
 
-  // 世界坐标转屏幕坐标
+  // World coordinates to screen coordinates
   private worldToScreen(worldX: number, worldY: number, camera: { x: number; y: number }) {
     return {
       x: worldX - camera.x,
@@ -38,7 +38,7 @@ export class Renderer {
     }
   }
 
-  // 绘制网格背景
+  // Draw grid background
   drawGrid(player: Cell) {
     const camera = this.getCamera(player)
     const gridSize = 50
@@ -46,7 +46,7 @@ export class Renderer {
     this.ctx.strokeStyle = COLORS.GRID
     this.ctx.lineWidth = 1
 
-    // 计算可见网格范围
+    // Calculate visible grid range
     const startX = Math.floor(camera.x / gridSize) * gridSize
     const startY = Math.floor(camera.y / gridSize) * gridSize
     const endX = camera.x + this.canvas.width + gridSize
@@ -54,7 +54,7 @@ export class Renderer {
 
     this.ctx.beginPath()
 
-    // 垂直线
+    // Vertical lines
     for (let x = startX; x < endX; x += gridSize) {
       if (x < 0 || x > WORLD.WIDTH) continue
       const screenX = x - camera.x
@@ -62,7 +62,7 @@ export class Renderer {
       this.ctx.lineTo(screenX, Math.min(this.canvas.height, WORLD.HEIGHT - camera.y))
     }
 
-    // 水平线
+    // Horizontal lines
     for (let y = startY; y < endY; y += gridSize) {
       if (y < 0 || y > WORLD.HEIGHT) continue
       const screenY = y - camera.y
@@ -72,13 +72,13 @@ export class Renderer {
 
     this.ctx.stroke()
 
-    // 绘制世界边界
+    // Draw world boundary
     this.ctx.strokeStyle = '#444'
     this.ctx.lineWidth = 3
     this.ctx.strokeRect(-camera.x, -camera.y, WORLD.WIDTH, WORLD.HEIGHT)
   }
 
-  // 绘制食物
+  // Draw foods
   drawFoods(foods: Food[], player: Cell) {
     const camera = this.getCamera(player)
 
@@ -86,7 +86,7 @@ export class Renderer {
       const radius = food.radius ?? FOOD.RADIUS
       const screen = this.worldToScreen(food.x, food.y, camera)
 
-      // 视野裁剪
+      // View frustum culling
       if (
         screen.x < -radius ||
         screen.x > this.canvas.width + radius ||
@@ -101,7 +101,7 @@ export class Renderer {
       this.ctx.fillStyle = food.color
       this.ctx.fill()
 
-      // 碎片有额外的发光效果
+      // Fragments have extra glow effect
       if (food.value) {
         this.ctx.shadowColor = food.color
         this.ctx.shadowBlur = 8
@@ -111,17 +111,17 @@ export class Renderer {
     }
   }
 
-  // 检查是否在新手保护期内
+  // Check if in spawn protection
   private isProtected(cell: Cell | PlayerState): boolean {
     return Date.now() - cell.spawnTime < CELL.SPAWN_PROTECT_TIME
   }
 
-  // 绘制细胞
+  // Draw cell
   drawCell(cell: Cell | PlayerState, player: Cell, isCurrentPlayer = false, forceAFK = false) {
     const camera = this.getCamera(player)
     const screen = this.worldToScreen(cell.x, cell.y, camera)
 
-    // 视野裁剪
+    // View frustum culling
     const margin = cell.radius + 50
     if (
       screen.x < -margin ||
@@ -134,7 +134,7 @@ export class Renderer {
 
     const isProtected = this.isProtected(cell)
 
-    // 如果在保护期内，先绘制保护盾
+    // If in protection, draw shield first
     if (isProtected) {
       this.ctx.beginPath()
       this.ctx.arc(screen.x, screen.y, cell.radius + 8, 0, Math.PI * 2)
@@ -145,11 +145,11 @@ export class Renderer {
       this.ctx.setLineDash([])
     }
 
-    // 绘制细胞身体
+    // Draw cell body
     this.ctx.beginPath()
     this.ctx.arc(screen.x, screen.y, cell.radius, 0, Math.PI * 2)
 
-    // 渐变填充
+    // Gradient fill
     const gradient = this.ctx.createRadialGradient(
       screen.x - cell.radius * 0.3,
       screen.y - cell.radius * 0.3,
@@ -162,7 +162,7 @@ export class Renderer {
     gradient.addColorStop(1, cell.color)
     this.ctx.fillStyle = gradient
 
-    // 保护期内半透明，AFK 也降低透明度
+    // Semi-transparent when protected, also lower opacity when AFK
     const isOtherAFK = !isCurrentPlayer && 'isAFK' in cell && (cell as PlayerState).isAFK
     if (isProtected || isOtherAFK || forceAFK) {
       this.ctx.globalAlpha = isOtherAFK || forceAFK ? 0.5 : 0.7
@@ -170,30 +170,30 @@ export class Renderer {
     this.ctx.fill()
     this.ctx.globalAlpha = 1
 
-    // 边框
+    // Border
     this.ctx.strokeStyle = isProtected ? 'rgba(100, 200, 255, 0.8)' : this.darkenColor(cell.color, 20)
     this.ctx.lineWidth = 3
     this.ctx.stroke()
 
-    // 绘制名字
+    // Draw name
     this.ctx.fillStyle = '#fff'
     this.ctx.font = `bold ${Math.max(12, cell.radius / 3)}px sans-serif`
     this.ctx.textAlign = 'center'
     this.ctx.textBaseline = 'middle'
 
-    // 文字阴影
+    // Text shadow
     this.ctx.shadowColor = 'rgba(0, 0, 0, 0.5)'
     this.ctx.shadowBlur = 4
     this.ctx.fillText(cell.name, screen.x, screen.y)
     this.ctx.shadowBlur = 0
 
-    // 如果是当前玩家，显示质量
+    // If current player, show mass
     if (isCurrentPlayer) {
       const mass = Math.floor(Math.PI * cell.radius * cell.radius)
       this.ctx.font = `${Math.max(10, cell.radius / 4)}px sans-serif`
       this.ctx.fillText(String(mass), screen.x, screen.y + cell.radius / 2.5)
 
-      // 显示保护倒计时
+      // Show protection countdown
       if (isProtected) {
         const remaining = Math.ceil((CELL.SPAWN_PROTECT_TIME - (Date.now() - cell.spawnTime)) / 1000)
         this.ctx.fillStyle = 'rgba(100, 200, 255, 1)'
@@ -202,7 +202,7 @@ export class Renderer {
       }
     }
 
-    // 其他玩家 AFK 时显示图标
+    // Show AFK icon for other players when AFK
     if (isOtherAFK) {
       this.ctx.fillStyle = 'rgba(255, 100, 100, 0.9)'
       this.ctx.font = `bold ${Math.max(12, cell.radius / 3)}px sans-serif`
@@ -210,7 +210,7 @@ export class Renderer {
     }
   }
 
-  // 颜色变亮
+  // Lighten color
   private lightenColor(color: string, percent: number): string {
     const num = parseInt(color.replace('#', ''), 16)
     const amt = Math.round(2.55 * percent)
@@ -220,7 +220,7 @@ export class Renderer {
     return `#${(0x1000000 + R * 0x10000 + G * 0x100 + B).toString(16).slice(1)}`
   }
 
-  // 颜色变暗
+  // Darken color
   private darkenColor(color: string, percent: number): string {
     const num = parseInt(color.replace('#', ''), 16)
     const amt = Math.round(2.55 * percent)
@@ -230,14 +230,14 @@ export class Renderer {
     return `#${(0x1000000 + R * 0x10000 + G * 0x100 + B).toString(16).slice(1)}`
   }
 
-  // 绘制热区
+  // Draw hotspots
   drawHotspots(hotspots: Hotspot[], player: Cell) {
     const camera = this.getCamera(player)
 
     for (const hotspot of hotspots) {
       const screen = this.worldToScreen(hotspot.x, hotspot.y, camera)
 
-      // 视野裁剪
+      // View frustum culling
       if (
         screen.x < -hotspot.radius ||
         screen.x > this.canvas.width + hotspot.radius ||
@@ -247,7 +247,7 @@ export class Renderer {
         continue
       }
 
-      // 绘制热区背景（半透明渐变圆形）
+      // Draw hotspot background (semi-transparent gradient circle)
       const gradient = this.ctx.createRadialGradient(
         screen.x, screen.y, 0,
         screen.x, screen.y, hotspot.radius
@@ -261,7 +261,7 @@ export class Renderer {
       this.ctx.fillStyle = gradient
       this.ctx.fill()
 
-      // 绘制热区边缘
+      // Draw hotspot edge
       this.ctx.strokeStyle = 'rgba(255, 215, 0, 0.3)'
       this.ctx.lineWidth = 2
       this.ctx.setLineDash([15, 10])
@@ -270,14 +270,14 @@ export class Renderer {
     }
   }
 
-  // 绘制病毒
+  // Draw viruses
   drawViruses(viruses: Virus[], camera: Cell) {
     const cam = this.getCamera(camera)
 
     for (const virus of viruses) {
       const screen = this.worldToScreen(virus.x, virus.y, cam)
 
-      // 视野裁剪
+      // View frustum culling
       if (
         screen.x < -virus.radius ||
         screen.x > this.canvas.width + virus.radius ||
@@ -287,7 +287,7 @@ export class Renderer {
         continue
       }
 
-      // 绘制病毒主体（尖刺球）
+      // Draw virus body (spiky ball)
       const spikeCount = 12
       this.ctx.beginPath()
 
@@ -306,7 +306,7 @@ export class Renderer {
 
       this.ctx.closePath()
 
-      // 渐变填充
+      // Gradient fill
       const gradient = this.ctx.createRadialGradient(
         screen.x, screen.y, 0,
         screen.x, screen.y, virus.radius * 1.3
@@ -324,21 +324,21 @@ export class Renderer {
     }
   }
 
-  // 绘制 AFK 指示器
+  // Draw AFK indicator
   private drawAFKIndicator(cell: Cell, camera: { x: number; y: number }, isWarning: boolean, isAFK: boolean) {
     if (!isWarning && !isAFK) return
 
     const screen = this.worldToScreen(cell.x, cell.y, camera)
 
-    // AFK 图标位置（在细胞上方）
+    // AFK icon position (above cell)
     const iconY = screen.y - cell.radius - 30
 
-    // 绘制 AFK 文字和图标
+    // Draw AFK text and icon
     this.ctx.textAlign = 'center'
     this.ctx.textBaseline = 'middle'
 
     if (isAFK) {
-      // 完全 AFK 状态
+      // Full AFK state
       this.ctx.font = 'bold 16px sans-serif'
       this.ctx.fillStyle = 'rgba(255, 100, 100, 0.9)'
       this.ctx.shadowColor = 'rgba(0, 0, 0, 0.5)'
@@ -346,17 +346,17 @@ export class Renderer {
       this.ctx.fillText('💤 AFK', screen.x, iconY)
       this.ctx.shadowBlur = 0
     } else if (isWarning) {
-      // 警告状态
+      // Warning state
       this.ctx.font = 'bold 14px sans-serif'
       this.ctx.fillStyle = 'rgba(255, 200, 100, 0.9)'
       this.ctx.shadowColor = 'rgba(0, 0, 0, 0.5)'
       this.ctx.shadowBlur = 4
-      this.ctx.fillText('⚠️ 移动一下!', screen.x, iconY)
+      this.ctx.fillText('⚠️ Move!', screen.x, iconY)
       this.ctx.shadowBlur = 0
     }
   }
 
-  // 渲染一帧
+  // Render a frame
   render(
     cells: Cell[],
     foods: Food[],
@@ -370,36 +370,36 @@ export class Renderer {
 
     if (cells.length === 0) return
 
-    // 使用最大细胞作为相机中心
+    // Use largest cell as camera center
     const mainCell = cells.reduce((largest, cell) =>
       cell.radius > largest.radius ? cell : largest
     )
 
     const camera = this.getCamera(mainCell)
 
-    // 绘制网格
+    // Draw grid
     this.drawGrid(mainCell)
 
-    // 绘制热区（在食物之前绘制）
+    // Draw hotspots (before food)
     this.drawHotspots(hotspots, mainCell)
 
-    // 绘制食物
+    // Draw food
     this.drawFoods(foods, mainCell)
 
-    // 绘制病毒
+    // Draw viruses
     this.drawViruses(viruses, mainCell)
 
-    // 绘制其他玩家
+    // Draw other players
     for (const [, other] of players) {
       this.drawCell(other, mainCell)
     }
 
-    // 绘制所有自己的细胞（最后绘制，在最上层）
+    // Draw all own cells (last, on top)
     for (const cell of cells) {
       this.drawCell(cell, mainCell, true, isAFK)
     }
 
-    // 绘制 AFK 指示器（在最上层）
+    // Draw AFK indicator (on top)
     if (afkWarning || isAFK) {
       this.drawAFKIndicator(mainCell, camera, afkWarning, isAFK)
     }

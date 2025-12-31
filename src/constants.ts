@@ -1,90 +1,90 @@
-// 游戏世界配置
+// World configuration
 export const WORLD = {
   WIDTH: 4000,
   HEIGHT: 4000,
 } as const
 
-// 细胞配置
+// Cell configuration
 export const CELL = {
   INITIAL_RADIUS: 20,
   MIN_RADIUS: 10,
   MAX_SPEED: 8,
   MIN_SPEED: 2,
-  EAT_RATIO: 1.25, // 需要比目标大 25% 才能吞噬
-  SPAWN_PROTECT_TIME: 5000, // 新手保护时间 (ms)
+  EAT_RATIO: 1.25, // Must be 25% larger to eat target
+  SPAWN_PROTECT_TIME: 5000, // Spawn protection time (ms)
 } as const
 
-// 死亡与复活配置
+// Death and respawn configuration
 export const DEATH = {
-  GAIN_RATIO: 0.70, // 吞噬者获得的质量比例
-  SPLIT_RATIO: 0.30, // 爆散成碎片的比例
-  FRAGMENT_COUNT: 8, // 碎片数量
-  RESPAWN_INHERIT_RATIO: 0.10, // 复活继承质量比例
+  GAIN_RATIO: 0.70, // Mass gained by eater
+  SPLIT_RATIO: 0.30, // Mass scattered as fragments
+  FRAGMENT_COUNT: 12, // Number of fragments (more second chances)
+  RESPAWN_INHERIT_RATIO: 0.12, // Respawn mass inheritance ratio
 } as const
 
-// 质量衰减配置
+// Mass decay configuration (only limits giants, not punishing newbies)
 export const DECAY = {
-  START_MASS: 100, // 开始衰减的质量阈值
-  HIGH_MASS: 200, // 高衰减阈值
-  RATE_MID: 0.0005, // 中体型衰减率 (每帧)
-  RATE_HIGH: 0.0015, // 大体型衰减率 (每帧)
-  MIN_MASS: 100, // 衰减到的最小质量 (不会低于起始阈值)
+  START_MASS: 2500, // Mass threshold to start decay (initial ~1256 won't decay)
+  HIGH_MASS: 8000, // High decay threshold
+  RATE_MID: 0.00005, // Medium size decay rate (per frame, ~0.3%/sec)
+  RATE_HIGH: 0.00015, // Large size decay rate (per frame, ~0.9%/sec)
+  MIN_MASS: 1200, // Minimum mass after decay (near initial mass)
 } as const
 
-// 食物配置
+// Food configuration (abundant resources for longer sessions)
 export const FOOD = {
   RADIUS: 8,
-  COUNT: 800,
-  VALUE: 5, // 吃一个食物增加的质量
+  COUNT: 1500, // Increased food count
+  VALUE: 5, // Mass gained per food
 } as const
 
-// 资源热区配置
+// Resource hotspot configuration
 export const HOTSPOT = {
-  COUNT: 3, // 热区数量
-  RADIUS: 400, // 热区半径
-  FOOD_MULTIPLIER: 3, // 热区内食物密度倍数
-  MOVE_INTERVAL: 90000, // 热区迁移间隔 (ms)
-  MOVE_INTERVAL_VARIANCE: 30000, // 迁移间隔随机变化范围
+  COUNT: 3, // Number of hotspots
+  RADIUS: 500, // Hotspot radius
+  FOOD_MULTIPLIER: 3, // Food density multiplier in hotspot
+  MOVE_INTERVAL: 70000, // Hotspot migration interval (ms)
+  MOVE_INTERVAL_VARIANCE: 20000, // Migration interval variance
 } as const
 
-// 技能配置
+// Skill configuration (skills as decisions, not free buttons)
 export const SKILL = {
-  // 分裂
-  SPLIT_MIN_MASS: 35, // 最小分裂质量
-  SPLIT_SPEED: 15, // 分裂弹射速度
-  SPLIT_DECAY: 0.95, // 弹射速度衰减
-  SPLIT_MAX_COUNT: 16, // 最大分裂数量
-  MERGE_DELAY: 15000, // 合并延迟 (ms)
+  // Split
+  SPLIT_MIN_MASS: 1000, // Minimum mass to split (requires growth)
+  SPLIT_SPEED: 15, // Split ejection speed
+  SPLIT_DECAY: 0.95, // Ejection speed decay
+  SPLIT_MAX_COUNT: 16, // Maximum split count
+  MERGE_DELAY: 15000, // Merge delay (ms)
 
-  // 喷射质量
-  EJECT_MASS: 15, // 喷射的质量
-  EJECT_SPEED: 20, // 喷射速度
-  EJECT_MIN_MASS: 40, // 最小喷射质量要求
+  // Eject mass
+  EJECT_MASS: 25, // Mass ejected (higher cost)
+  EJECT_SPEED: 20, // Ejection speed
+  EJECT_MIN_MASS: 1400, // Minimum mass to eject
 } as const
 
-// 病毒配置
+// Virus configuration (counter to large cells, safe for newbies)
 export const VIRUS = {
-  COUNT: 10, // 病毒数量
-  RADIUS: 40, // 病毒半径
-  SPLIT_MASS: 150, // 触发分裂的最小质量
-  SPLIT_COUNT: 4, // 分裂成几个
-  RESPAWN_TIME: 30000, // 重生时间 (ms)
+  COUNT: 20, // Number of viruses (more map control)
+  RADIUS: 40, // Virus radius
+  SPLIT_MASS: 3000, // Minimum mass to trigger split (targets large cells only)
+  SPLIT_COUNT: 4, // Split into how many
+  RESPAWN_TIME: 25000, // Respawn time (ms)
 } as const
 
-// AFK 检测配置
+// AFK detection configuration
 export const AFK = {
-  WARN_TIME: 10000, // 10秒无输入显示警告
-  TIMEOUT: 30000, // 30秒无输入标记为 AFK
-  KICK_TIME: 120000, // 120秒踢出房间
-  DECEL_RATE: 0.95, // AFK 时的减速率
+  WARN_TIME: 30000, // Show warning after 30s no input
+  TIMEOUT: 60000, // Mark as AFK after 60s no input
+  KICK_TIME: 180000, // Kick after 3 minutes
+  DECEL_RATE: 0.95, // AFK deceleration rate
 } as const
 
-// 网络配置
+// Network configuration
 export const NETWORK = {
-  SYNC_RATE: 50, // ms, 状态同步频率
+  SYNC_RATE: 50, // State sync frequency (ms)
 } as const
 
-// 颜色
+// Colors
 export const COLORS = {
   BACKGROUND: '#111111',
   GRID: '#222222',
@@ -98,17 +98,17 @@ export const COLORS = {
   ],
 } as const
 
-// 计算半径对应的质量
+// Calculate mass from radius
 export function radiusToMass(radius: number): number {
   return Math.PI * radius * radius
 }
 
-// 计算质量对应的半径
+// Calculate radius from mass
 export function massToRadius(mass: number): number {
   return Math.sqrt(mass / Math.PI)
 }
 
-// 根据质量计算速度（质量越大速度越慢）
+// Calculate speed from mass (larger = slower)
 export function getSpeed(mass: number): number {
   const speed = CELL.MAX_SPEED - (mass / 1000)
   return Math.max(CELL.MIN_SPEED, Math.min(CELL.MAX_SPEED, speed))

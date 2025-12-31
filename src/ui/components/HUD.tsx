@@ -9,7 +9,7 @@ export function HUD() {
   const startTime = useGameStore((s) => s.startTime)
   const [survivalTime, setSurvivalTime] = useState(0)
 
-  // 更新存活时间
+  // Update survival time
   useEffect(() => {
     if (!startTime) return
 
@@ -22,10 +22,10 @@ export function HUD() {
 
   if (cells.length === 0) return null
 
-  // 计算玩家总质量
+  // Calculate player total mass
   const totalMass = cells.reduce((sum, cell) => sum + radiusToMass(cell.radius), 0)
 
-  // 构建排行榜数据
+  // Build leaderboard data
   const leaderboard = [
     { name: playerName, mass: Math.floor(totalMass), isPlayer: true },
     ...Array.from(players.values()).map((p) => ({
@@ -37,7 +37,7 @@ export function HUD() {
     .sort((a, b) => b.mass - a.mass)
     .slice(0, 10)
 
-  // 格式化时间
+  // Format time
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60)
     const secs = seconds % 60
@@ -46,15 +46,15 @@ export function HUD() {
 
   return (
     <div style={styles.container}>
-      {/* 存活时间 */}
+      {/* Survival time */}
       <div style={styles.survivalTime}>
-        <span style={styles.label}>存活时间</span>
+        <span style={styles.label}>Survival</span>
         <span style={styles.time}>{formatTime(survivalTime)}</span>
       </div>
 
-      {/* 排行榜 */}
+      {/* Leaderboard */}
       <div style={styles.leaderboard}>
-        <div style={styles.leaderboardTitle}>排行榜</div>
+        <div style={styles.leaderboardTitle}>Leaderboard</div>
         {leaderboard.map((entry, index) => (
           <div
             key={entry.name + index}
