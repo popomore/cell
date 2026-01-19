@@ -79,9 +79,40 @@ export const AFK = {
   DECEL_RATE: 0.95, // AFK deceleration rate
 } as const
 
+// Stage configuration (growth phases)
+export const STAGE = {
+  S0_MAX: 1500, // Newborn stage max mass
+  S1_MAX: 3500, // Growth stage max mass
+  S2_MAX: 8000, // Dominant stage max mass
+  TRANSITION_TIME: 400, // Transition animation duration (ms)
+} as const
+
+// Stage visual effects
+export const STAGE_EFFECTS = {
+  // Stroke width per stage (S0-S3)
+  STROKE_WIDTH: [2, 3, 4, 5],
+  // Glow alpha per stage (S0-S3)
+  GLOW_ALPHA: [0, 0.15, 0.25, 0.4],
+  // Glow width per stage (S0-S3)
+  GLOW_WIDTH: [0, 8, 12, 18],
+  // Camera zoom per stage (1 = normal, >1 = zoom out)
+  CAMERA_ZOOM: [1, 1, 1, 1.08],
+  // Pulse ring duration (ms)
+  PULSE_DURATION: 500,
+  // Pulse ring max radius multiplier
+  PULSE_MAX_SCALE: 1.5,
+  // Screen shake amplitude (pixels)
+  SHAKE_AMPLITUDE: 3,
+  // Screen shake duration (ms)
+  SHAKE_DURATION: 100,
+} as const
+
+// Stage names for UI
+export const STAGE_NAMES = ['Newborn', 'Growth', 'Dominant', 'Giant'] as const
+
 // Network configuration
 export const NETWORK = {
-  SYNC_RATE: 50, // State sync frequency (ms)
+  SYNC_RATE: 10, // State sync frequency (ms)
 } as const
 
 // Colors

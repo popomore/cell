@@ -10,11 +10,11 @@ export interface Cell {
   y: number
   radius: number
   color: string
-  spawnTime: number // 出生时间，用于新手保护
-  // 分裂相关
-  vx?: number // 弹射速度 x
-  vy?: number // 弹射速度 y
-  mergeTime?: number // 可合并时间
+  spawnTime: number // Spawn time for protection
+  // Split related
+  vx?: number // Ejection velocity x
+  vy?: number // Ejection velocity y
+  mergeTime?: number // Merge available time
 }
 
 export interface Food {
@@ -22,8 +22,8 @@ export interface Food {
   x: number
   y: number
   color: string
-  radius?: number // 碎片可能有不同大小
-  value?: number // 碎片可能有不同价值
+  radius?: number // Fragments may have different sizes
+  value?: number // Fragments may have different values
 }
 
 export interface PlayerState {
@@ -35,6 +35,7 @@ export interface PlayerState {
   color: string
   spawnTime: number
   isAFK?: boolean
+  sentAt?: number // Timestamp when broadcast was sent (for latency measurement)
 }
 
 export type GameStatus = 'start' | 'playing' | 'gameover'
@@ -51,4 +52,33 @@ export interface Virus {
   x: number
   y: number
   radius: number
+}
+
+// Stage type (0-3)
+export type Stage = 0 | 1 | 2 | 3
+
+// Stage state for tracking transitions
+export interface StageState {
+  current: Stage
+  previous: Stage
+  transitionProgress: number // 0-1, for interpolation
+  transitionStart: number // Transition start timestamp
+  justUpgraded: boolean // Just upgraded flag (for pulse effect)
+}
+
+// Pulse ring effect
+export interface PulseRing {
+  id: string
+  x: number
+  y: number
+  startRadius: number
+  color: string
+  startTime: number
+}
+
+// Screen shake state
+export interface ScreenShake {
+  x: number
+  y: number
+  endTime: number
 }

@@ -108,10 +108,28 @@ export class Engine {
 
       // Update hotspots
       state.updateHotspots()
+
+      // Update stage state
+      state.updateStage()
+
+      // Update stage effects
+      state.updatePulseRings()
+      state.updateScreenShake()
     }
 
-    // Render
-    this.renderer.render(state.cells, state.foods, state.players, state.hotspots, state.viruses, state.isAFK, state.afkWarning)
+    // Render with stage effects
+    this.renderer.render(
+      state.cells,
+      state.foods,
+      state.players,
+      state.hotspots,
+      state.viruses,
+      state.isAFK,
+      state.afkWarning,
+      state.stageState,
+      state.pulseRings,
+      state.screenShake
+    )
 
     this.animationId = requestAnimationFrame(this.loop)
   }

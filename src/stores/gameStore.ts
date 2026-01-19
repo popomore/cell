@@ -1,6 +1,6 @@
 import { create } from 'zustand'
-import type { Cell, Food, PlayerState, GameStatus, Hotspot, Virus } from '../types'
-import { WORLD, FOOD, COLORS, CELL, DEATH, DECAY, HOTSPOT, SKILL, VIRUS, AFK, radiusToMass, massToRadius, getSpeed } from '../constants'
+import type { Cell, Food, PlayerState, GameStatus, Hotspot, Virus, Stage, StageState, PulseRing, ScreenShake } from '../types'
+import { WORLD, FOOD, COLORS, CELL, DEATH, DECAY, HOTSPOT, SKILL, VIRUS, AFK, STAGE, STAGE_EFFECTS, NETWORK, radiusToMass, massToRadius, getSpeed } from '../constants'
 
 interface GameState {
   // Game state
@@ -45,6 +45,17 @@ interface GameState {
   isAFK: boolean
   afkWarning: boolean
 
+  // Stage state
+  stageState: StageState
+  pulseRings: PulseRing[]
+  screenShake: ScreenShake | null
+
+  // Network
+  broadcastDelay: number
+  networkLatency: number // Average network latency in ms
+  latencyToServer: number // Average latency from client to server (ms)
+  latencyFromServer: number // Average latency from server to client (ms)
+
   // Actions
   setPlayerName: (name: string) => void
   startGame: (name: string) => void
@@ -77,10 +88,35 @@ interface GameState {
   // AFK
   resetAFK: () => void
   checkAFK: () => void
+  // Stage
+  updateStage: () => void
+  triggerPulseRing: (x: number, y: number, radius: number, color: string) => void
+  triggerScreenShake: () => void
+  updatePulseRings: () => void
+  updateScreenShake: () => void
 }
 
 function generateId(): string {
   return Math.random().toString(36).substring(2, 9)
+}
+
+// Calculate stage from mass
+function getStageFromMass(mass: number): Stage {
+  if (mass < STAGE.S0_MAX) return 0
+  if (mass < STAGE.S1_MAX) return 1
+  if (mass < STAGE.S2_MAX) return 2
+  return 3
+}
+
+// Initial stage state
+function createInitialStageState(): StageState {
+  return {
+    current: 0,
+    previous: 0,
+    transitionProgress: 1,
+    transitionStart: 0,
+    justUpgraded: false,
+  }
 }
 
 function randomPosition() {
@@ -181,6 +217,13 @@ export const useGameStore = create<GameState>((set, get) => ({
   lastInputTime: 0,
   isAFK: false,
   afkWarning: false,
+  stageState: createInitialStageState(),
+  pulseRings: [],
+  screenShake: null,
+  broadcastDelay: NETWORK.SYNC_RATE,
+  networkLatency: 0,
+  latencyToServer: 0,
+  latencyFromServer: 0,
 
   // Get main cell (the largest one)
   getMainCell: () => {
@@ -228,6 +271,9 @@ export const useGameStore = create<GameState>((set, get) => ({
       lastInputTime: now,
       isAFK: false,
       afkWarning: false,
+      stageState: createInitialStageState(),
+      pulseRings: [],
+      screenShake: null,
     })
   },
 
@@ -379,7 +425,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   },
 
   checkPlayerCollision: () => {
-    const { cells, players, endGame, spawnFragments } = get()
+    const { cells, players, endGame, spawnFragments, triggerScreenShake } = get()
     if (cells.length === 0) return
 
     const now = Date.now()
@@ -414,6 +460,9 @@ export const useGameStore = create<GameState>((set, get) => ({
 
             // Spawn death fragments
             spawnFragments(other.x, other.y, fragmentMass)
+
+            // Trigger screen shake on eating player
+            triggerScreenShake()
 
             // Update the cell that ate
             updatedCells = updatedCells.map(c =>
@@ -455,6 +504,18 @@ export const useGameStore = create<GameState>((set, get) => ({
     const { players, playerId } = get()
     // Don't add self
     if (state.id === playerId) return
+
+    // Calculate network latency if timestamp is available
+    if (state.sentAt) {
+      const latency = Date.now() - state.sentAt
+      // Update latency with exponential moving average (EMA)
+      const { networkLatency } = get()
+      const alpha = 0.1 // Smoothing factor
+      const newLatency = networkLatency === 0
+        ? latency
+        : networkLatency * (1 - alpha) + latency * alpha
+      set({ networkLatency: Math.round(newLatency) })
+    }
 
     const newPlayers = new Map(players)
     newPlayers.set(state.id, state)
@@ -863,6 +924,128 @@ export const useGameStore = create<GameState>((set, get) => ({
     if (idleTime >= AFK.WARN_TIME && !afkWarning) {
       set({ afkWarning: true })
       return
+    }
+  },
+
+  // Update stage based on current mass
+  updateStage: () => {
+    const { cells, stageState, status, triggerPulseRing } = get()
+    if (cells.length === 0 || status !== 'playing') return
+
+    const now = Date.now()
+
+    // Calculate total mass
+    const totalMass = cells.reduce((sum, cell) => sum + radiusToMass(cell.radius), 0)
+    const newStage = getStageFromMass(totalMass)
+
+    // Update transition progress
+    let transitionProgress = stageState.transitionProgress
+    if (stageState.transitionProgress < 1) {
+      const elapsed = now - stageState.transitionStart
+      transitionProgress = Math.min(1, elapsed / STAGE.TRANSITION_TIME)
+    }
+
+    // Check for stage upgrade
+    if (newStage > stageState.current) {
+      // Stage upgraded!
+      const mainCell = cells.reduce((largest, cell) =>
+        cell.radius > largest.radius ? cell : largest
+      )
+
+      // Trigger pulse ring effect
+      triggerPulseRing(mainCell.x, mainCell.y, mainCell.radius, mainCell.color)
+
+      set({
+        stageState: {
+          current: newStage,
+          previous: stageState.current,
+          transitionProgress: 0,
+          transitionStart: now,
+          justUpgraded: true,
+        },
+      })
+    } else if (newStage < stageState.current) {
+      // Stage downgrade (got smaller)
+      set({
+        stageState: {
+          current: newStage,
+          previous: stageState.current,
+          transitionProgress: 0,
+          transitionStart: now,
+          justUpgraded: false,
+        },
+      })
+    } else if (transitionProgress !== stageState.transitionProgress) {
+      // Update transition progress
+      set({
+        stageState: {
+          ...stageState,
+          transitionProgress,
+          justUpgraded: stageState.justUpgraded && transitionProgress < 1,
+        },
+      })
+    }
+  },
+
+  // Trigger pulse ring effect (on stage upgrade)
+  triggerPulseRing: (x, y, radius, color) => {
+    const { pulseRings } = get()
+    const newRing: PulseRing = {
+      id: generateId(),
+      x,
+      y,
+      startRadius: radius,
+      color,
+      startTime: Date.now(),
+    }
+    set({ pulseRings: [...pulseRings, newRing] })
+  },
+
+  // Trigger screen shake (on eating player)
+  triggerScreenShake: () => {
+    const now = Date.now()
+    set({
+      screenShake: {
+        x: (Math.random() - 0.5) * 2 * STAGE_EFFECTS.SHAKE_AMPLITUDE,
+        y: (Math.random() - 0.5) * 2 * STAGE_EFFECTS.SHAKE_AMPLITUDE,
+        endTime: now + STAGE_EFFECTS.SHAKE_DURATION,
+      },
+    })
+  },
+
+  // Update pulse rings (remove expired ones)
+  updatePulseRings: () => {
+    const { pulseRings } = get()
+    if (pulseRings.length === 0) return
+
+    const now = Date.now()
+    const activeRings = pulseRings.filter(
+      (ring) => now - ring.startTime < STAGE_EFFECTS.PULSE_DURATION
+    )
+
+    if (activeRings.length !== pulseRings.length) {
+      set({ pulseRings: activeRings })
+    }
+  },
+
+  // Update screen shake
+  updateScreenShake: () => {
+    const { screenShake } = get()
+    if (!screenShake) return
+
+    const now = Date.now()
+    if (now >= screenShake.endTime) {
+      set({ screenShake: null })
+    } else {
+      // Decay shake
+      const remaining = (screenShake.endTime - now) / STAGE_EFFECTS.SHAKE_DURATION
+      set({
+        screenShake: {
+          ...screenShake,
+          x: (Math.random() - 0.5) * 2 * STAGE_EFFECTS.SHAKE_AMPLITUDE * remaining,
+          y: (Math.random() - 0.5) * 2 * STAGE_EFFECTS.SHAKE_AMPLITUDE * remaining,
+        },
+      })
     }
   },
 }))
